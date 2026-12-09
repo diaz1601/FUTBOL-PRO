@@ -1,0 +1,50 @@
+
+name: Construir APK de FUTBOL PRO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar archivos
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Extraer el proyecto
+        run: |
+          mkdir -p package project
+          PACKAGE_ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          unzip -q "$PACKAGE_ZIP" -d package
+          PROJECT_ZIP=$(find package -name 'FUTBOL_PRO_Android_Project_v2.zip' | head -n 1)
+          unzip -q "$PROJECT_ZIP" -d project
+
+      - name: Construir APK
+        run: gradle --no-daemon -p project/FUTBOL_PRO_Android :app:assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FUTBOL-PRO-APK
+          path: project/FUTBOL_PRO_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
